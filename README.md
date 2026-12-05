@@ -5,7 +5,7 @@
 **Course:** DS 6021: Introduction to Predictive Modeling  
 **Due:** Sunday, December 6, 2026 (11:59 PM)  
 **Presentation:** December 7, 2026  
-**Team:** [Add group members here in alphabetical order of last names]
+**Team:** Group 10: Divya Arvapalli, John Saxman, Cole Sherwin, Enya Tran
 
 ## The short version
 
