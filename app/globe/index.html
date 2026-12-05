@@ -1,0 +1,262 @@
+<!doctype html>
+<!-- AI-generated with Claude Code (Anthropic) from the team's prompts; tested as described in docs/AI_USAGE.md
+     Chokepoint globe: a Streamlit component without a build step. Streamlit sends the quarter's traffic as args;
+     clicking a chokepoint sends {name, id} back. Land: Natural Earth 1:110m (land.json, made by build_world_map.py). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root { --bg: #060B12; --panel: rgba(11,21,33,.85); --line: #1E3042; --fg: #E3EBF3; --muted: #8B9EB2;
+          --severe: #FF5D55; --slow: #FF9A3D; --normal: #CDD8E3; --busy: #4EA8FF; --crude: #F0B44C; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+               font: 13px/1.4 "IBM Plex Sans", system-ui, sans-serif; color: var(--fg); }
+  #wrap { position: relative; height: 100%; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-sizing: border-box;
+          background: radial-gradient(ellipse at 50% 42%, #0c1a28 0%, var(--bg) 72%); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible { outline: 2px solid var(--crude); outline-offset: 2px; }
+  .ov { position: absolute; display: flex; gap: 6px; }
+  .tl { top: 14px; left: 14px; flex-direction: column; align-items: flex-start; }
+  .tr { top: 14px; right: 14px; flex-direction: column; align-items: flex-end; }
+  .bl { bottom: 14px; left: 14px; right: 14px; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+  .bl > * { pointer-events: auto; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 12.5px; }
+  .chip:hover { border-color: #5A6D82; }
+  .chip[aria-pressed="true"] { border-color: var(--crude); color: var(--crude); }
+  .title { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .title b { display: block; font-size: 15px; }
+  .title span { color: var(--muted); font-size: 12px; }
+  .zoom { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .zoom button { background: none; border: 0; width: 34px; height: 32px; cursor: pointer; font: 500 18px/1 "IBM Plex Mono", monospace; }
+  .zoom button + button { border-top: 1px solid var(--line); }
+  .legend { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .hint { font-size: 11.5px; color: var(--muted); background: rgba(6,11,18,.7); padding: 3px 8px; border-radius: 6px; }
+  .tip { position: absolute; pointer-events: none; background: #122030; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .tip b { display: block; font-weight: 600; }
+  @media (max-width: 560px) { .hint { display: none; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="globe" role="img" aria-label="Globe of tanker traffic at 26 chokepoints for the selected quarter"></canvas>
+  <div class="ov tl">
+    <div class="title"><b id="title"></b><span>Average tanker traffic vs normal</span></div>
+    <button type="button" class="chip" id="lyr-route" aria-pressed="true">Brent–WTI route</button>
+    <button type="button" class="chip" id="lyr-china" aria-pressed="false">China's oil route</button>
+    <button type="button" class="chip" id="lyr-labels" aria-pressed="true">Labels</button>
+  </div>
+  <div class="ov tr">
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" id="zin" aria-label="Zoom in">+</button>
+      <button type="button" id="zout" aria-label="Zoom out">−</button>
+    </div>
+    <button type="button" class="chip" id="spin" aria-pressed="false">Spin</button>
+    <button type="button" class="chip" id="reset">Reset view</button>
+  </div>
+  <div class="ov bl">
+    <div class="legend">
+      <span><i style="background:var(--severe)"></i>below −50%</span><span><i style="background:var(--slow)"></i>−50% to −15%</span>
+      <span><i style="background:var(--normal)"></i>±15%</span><span><i style="background:var(--busy)"></i>above +15%</span>
+      <span>dot size = tankers per week</span>
+    </div>
+    <span class="hint">Drag to turn · scroll to zoom · click a chokepoint</span>
+  </div>
+  <div class="tip" id="tip" hidden></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+(function () {
+  // ---- Streamlit's component messages (what streamlit-component-lib sends, without the npm build)
+  const send = (type, extra) => window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, extra), '*');
+  const HEIGHT = 600;
+
+  const $ = id => document.getElementById(id);
+  const css = getComputedStyle(document.documentElement), C = n => css.getPropertyValue('--' + n).trim();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STATUS = [ // same cut-offs as app/model.py STATUS_BINS
+    { max: -50, name: 'Severe slowdown', color: C('severe') }, { max: -15, name: 'Slowdown', color: C('slow') },
+    { max: 15, name: 'Normal', color: C('normal') }, { max: Infinity, name: 'Busier', color: C('busy') }];
+  const statusOf = v => STATUS.find(s => v <= s.max);
+  const pct = v => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + Math.abs(Math.round(v)) + '%';
+  const money = v => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2);
+  const short = n => n.replace('Strait of ', '').replace(/ Strait$/, '');
+
+  let A = null, land = null, lastSelected = null;
+  const layers = { route: true, china: false, labels: true };
+  const canvas = $('globe'), ctx = canvas.getContext('2d');
+  const proj = d3.geoOrthographic().clipAngle(90).precision(0.4);
+  const path = d3.geoPath(proj, ctx);
+  const grat = d3.geoGraticule10();
+  const HOME = [-48, -24, 0];
+  let rot = HOME.slice(), zoom = 1, base = 250, W = 0, H = 0, dpr = 1, spin = false, anim = null, need = true, hover = null;
+  const lineOf = pts => ({ type: 'LineString', coordinates: pts.map(([lat, lon]) => [lon, lat]) });
+
+  fetch('land.json').then(r => r.json()).then(rings => {
+    // d3 wants clockwise outer rings; a ring wound the other way would fill the whole sphere
+    land = { type: 'MultiPolygon', coordinates: rings.map(r =>
+      [d3.geoArea({ type: 'Polygon', coordinates: [r] }) > 2 * Math.PI ? r.slice().reverse() : r]) };
+    need = true;
+  });
+
+  function resize() {
+    W = document.body.clientWidth; H = document.body.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = W * dpr; canvas.height = H * dpr; base = Math.min(W, H) / 2 * 0.86; need = true;
+  }
+  new ResizeObserver(resize).observe(document.body);
+
+  const center = () => [-rot[0], -rot[1]];
+  const onFront = (lon, lat) => d3.geoDistance([lon, lat], center()) < Math.PI / 2 - 0.03;
+  const radiusOf = p => (3 + 8 * Math.sqrt(p.tankers / A.max_tankers)) * Math.pow(zoom, 0.35);
+
+  function label(text, x, y, color, weight) {
+    ctx.font = (weight || 500) + ' 12px "IBM Plex Sans", system-ui, sans-serif';
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(6,11,18,.92)'; ctx.lineJoin = 'round';
+    ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
+  }
+
+  function draw(now) {
+    if (!A) return;
+    const r = base * zoom;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    proj.translate([W / 2, H / 2]).scale(r).rotate(rot);
+
+    const glow = ctx.createRadialGradient(W / 2, H / 2, r * 0.96, W / 2, H / 2, r * 1.14);
+    glow.addColorStop(0, 'rgba(78,168,255,.22)'); glow.addColorStop(1, 'rgba(78,168,255,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(W / 2, H / 2, r * 1.14, 0, 2 * Math.PI); ctx.fill();
+    const sea = ctx.createRadialGradient(W / 2 - r * 0.35, H / 2 - r * 0.4, r * 0.1, W / 2, H / 2, r);
+    sea.addColorStop(0, '#0d2236'); sea.addColorStop(1, '#050e18');
+    ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = sea; ctx.fill();
+    ctx.beginPath(); path(grat); ctx.strokeStyle = 'rgba(160,180,210,.08)'; ctx.lineWidth = 0.6; ctx.stroke();
+    if (land) {
+      ctx.beginPath(); path(land); ctx.fillStyle = '#26394d'; ctx.fill();
+      ctx.strokeStyle = '#4f6a86'; ctx.lineWidth = 0.7; ctx.stroke();
+    }
+
+    const t = reduced ? 0 : now / 1000;
+    if (layers.china) {
+      ctx.beginPath(); path(lineOf(A.china_route)); ctx.setLineDash([2, 5]); ctx.lineDashOffset = -t * 10;
+      ctx.strokeStyle = 'rgba(213,217,224,.6)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (layers.route) {
+      ctx.beginPath(); path(lineOf(A.route)); ctx.setLineDash([7, 6]); ctx.lineDashOffset = -t * 18;
+      ctx.strokeStyle = C('crude'); ctx.lineWidth = 1 + Math.max(0, A.gap) * 0.28; ctx.globalAlpha = 0.85; ctx.stroke();
+      ctx.globalAlpha = 1; ctx.setLineDash([]);
+      for (const [hub, price] of [['WTI', A.wti], ['Brent', A.brent]]) {
+        const [lat, lon] = A.hubs[hub];
+        if (!onFront(lon, lat)) continue;
+        const [x, y] = proj([lon, lat]);
+        ctx.beginPath(); ctx.rect(x - 5, y - 5, 10, 10); ctx.fillStyle = C('crude'); ctx.fill();
+        label(hub + '  ' + money(price), x + 10, y + 4, C('crude'), 600);
+      }
+    }
+
+    const pts = A.points.slice().sort((a, b) => (a.name === A.selected) - (b.name === A.selected));
+    for (const p of pts) {
+      if (!onFront(p.lon, p.lat)) continue;
+      const [x, y] = proj([p.lon, p.lat]), rad = radiusOf(p), col = statusOf(p.traffic).color, on = p.name === A.selected;
+      if (p.traffic <= -50) {   // a ring pulses out of severe slowdowns
+        const ph = reduced ? 0.5 : (t % 1.6) / 1.6;
+        ctx.beginPath(); ctx.arc(x, y, rad + 3 + ph * 16, 0, 2 * Math.PI);
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.7 * (1 - ph); ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI);
+      ctx.fillStyle = col; ctx.globalAlpha = 0.92; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(6,11,18,.85)'; ctx.stroke();
+      if (on || p === hover) {
+        ctx.beginPath(); ctx.arc(x, y, rad + 4, 0, 2 * Math.PI); ctx.strokeStyle = C('fg'); ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      if (layers.labels && (on || p.rank <= 3 || p.traffic <= -50 || zoom > 2.2)) {
+        label(short(p.name) + '  ' + pct(p.traffic), x + rad + 6, y + 4, on ? C('fg') : C('muted'), on ? 600 : 500);
+      }
+    }
+  }
+
+  function tick(now) {
+    if (anim) {
+      const k = Math.min(1, (now - anim.t0) / anim.dur);
+      rot = anim.i(d3.easeCubicInOut(k)); need = true;
+      if (k === 1) anim = null;
+    } else if (spin) { rot[0] += 0.08; need = true; }
+    if (need || !reduced) { draw(now); need = false; }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  function target(p) { return [-p.lon, Math.max(-60, Math.min(60, -p.lat * 0.85)), 0]; }
+  function flyTo(p) {
+    const to = target(p);
+    to[0] = rot[0] + (((to[0] - rot[0]) % 360) + 540) % 360 - 180;   // turn the short way round
+    if (reduced) { rot = to; need = true; return; }
+    anim = { i: d3.interpolate(rot.slice(), to), t0: performance.now(), dur: 900 };
+  }
+
+  function hit(mx, my) {
+    let best = null, bd = 18;
+    for (const p of A.points) {
+      if (!onFront(p.lon, p.lat)) continue;
+      const [x, y] = proj([p.lon, p.lat]), d = Math.hypot(x - mx, y - my) - radiusOf(p) * 0.5;
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  d3.select(canvas).call(d3.drag()
+    .on('start', () => { anim = null; setSpin(false); $('tip').hidden = true; })
+    .on('drag', e => {
+      const k = 180 / Math.PI / (base * zoom);
+      rot[0] += e.dx * k; rot[1] = Math.max(-85, Math.min(85, rot[1] - e.dy * k)); need = true;
+    }));
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = Math.max(0.7, Math.min(9, zoom * Math.exp(-e.deltaY * 0.0015))); need = true;
+  }, { passive: false });
+  canvas.addEventListener('click', e => {
+    if (!A) return;
+    const b = canvas.getBoundingClientRect(), p = hit(e.clientX - b.left, e.clientY - b.top);
+    if (p) send('streamlit:setComponentValue', { value: { name: p.name, id: Date.now() }, dataType: 'json' });
+  });
+  canvas.addEventListener('mousemove', e => {
+    if (!A) return;
+    const b = canvas.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, p = hit(mx, my), tip = $('tip');
+    if (p !== hover) { hover = p; need = true; }
+    canvas.style.cursor = p ? 'pointer' : '';
+    if (!p) { tip.hidden = true; return; }
+    const head = document.createElement('b'); head.textContent = p.name;
+    tip.replaceChildren(head, pct(p.traffic) + ' vs normal · ' + statusOf(p.traffic).name + ' · ' + p.tankers.toFixed(0) + ' tankers a week');
+    tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(W - tip.offsetWidth - 8, mx + 14)) + 'px';
+    tip.style.top = Math.max(8, Math.min(H - tip.offsetHeight - 8, my - tip.offsetHeight - 10)) + 'px';
+  });
+  canvas.addEventListener('mouseleave', () => { $('tip').hidden = true; if (hover) { hover = null; need = true; } });
+
+  const press = (el, on) => el.setAttribute('aria-pressed', on ? 'true' : 'false');
+  function setSpin(on) { spin = on && !reduced; press($('spin'), spin); }
+  $('spin').onclick = () => setSpin(!spin);
+  $('zin').onclick = () => { zoom = Math.min(9, zoom * 1.4); need = true; };
+  $('zout').onclick = () => { zoom = Math.max(0.7, zoom / 1.4); need = true; };
+  $('reset').onclick = () => { zoom = 1; setSpin(false); flyTo({ lon: -HOME[0], lat: -HOME[1] / 0.85 }); };
+  for (const k of ['route', 'china', 'labels']) {
+    $('lyr-' + k).onclick = () => { layers[k] = !layers[k]; press($('lyr-' + k), layers[k]); need = true; };
+  }
+
+  window.addEventListener('message', e => {
+    if (!e.data || e.data.type !== 'streamlit:render') return;
+    A = e.data.args;
+    $('title').textContent = A.quarter;
+    const sel = A.points.find(p => p.name === A.selected);
+    if (sel && A.selected !== lastSelected) {
+      if (lastSelected === null) rot = target(sel); else flyTo(sel);
+      lastSelected = A.selected;
+    }
+    need = true;
+  });
+  send('streamlit:componentReady', { apiVersion: 1 });
+  send('streamlit:setFrameHeight', { height: HEIGHT });
+})();
+</script>
+</body>
+</html>

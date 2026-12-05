@@ -1,24 +1,26 @@
-# Design tokens from the team's Figma file (see docs/DASHBOARD.md)
+# Design tokens: the dark look of the globe redesign (keep in sync with T in app/streamlit_updated_app.py)
 [theme]
-base = "light"
-primaryColor = "#1D4ED8"
-backgroundColor = "#F6F7F9"
-secondaryBackgroundColor = "#F2F4F7"
-textColor = "#101828"
-borderColor = "#E4E7EC"
+base = "dark"
+primaryColor = "#F0B44C"
+backgroundColor = "#060B12"
+secondaryBackgroundColor = "#122030"
+textColor = "#E3EBF3"
+borderColor = "#1E3042"
 showWidgetBorder = true
 showSidebarBorder = true
 baseRadius = "medium"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+headingFont = "Barlow Condensed:https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&display=swap"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
 metricValueFontWeight = 600
 headingFontSizes = ["2rem", "1.5rem", "1.25rem", "1rem", "0.875rem", "0.75rem"]
 headingFontWeights = [600, 600, 600, 600, 600, 600]
-greenColor = "#067647"
-redColor = "#B42318"
-chartCategoricalColors = ["#1D4ED8", "#98A2B3", "#B45309", "#101828"]
+greenColor = "#4FD1A5"
+redColor = "#FF5D55"
+chartCategoricalColors = ["#4EA8FF", "#8B9EB2", "#F0B44C", "#E3EBF3"]
 
 [theme.sidebar]
-backgroundColor = "#FFFFFF"
+backgroundColor = "#0B1521"
 
 [client]
 toolbarMode = "minimal"

@@ -36,3 +36,16 @@ svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBo
 out = Path(__file__).resolve().parent / 'app' / 'assets' / 'world-land.svg'
 out.write_text(svg)
 print(f'{len(paths)} land shapes, {len(svg):,} bytes -> {out}')
+
+# The same outlines in degrees (outer rings only) for the globe component, app/globe/index.html
+rings = []
+for feature in json.load(open(sys.argv[1]))['features']:
+    geometry = feature['geometry']
+    for polygon in [geometry['coordinates']] if geometry['type'] == 'Polygon' else geometry['coordinates']:
+        ring = [[round(lon, 1), round(lat, 1)] for lon, lat in polygon[0]]
+        ring = [p for i, p in enumerate(ring) if i == 0 or p != ring[i - 1]]
+        if len(ring) >= 4:
+            rings.append(ring)
+globe_out = Path(__file__).resolve().parent / 'app' / 'globe' / 'land.json'
+globe_out.write_text(json.dumps(rings, separators=(',', ':')))
+print(f'{len(rings)} land rings -> {globe_out}')

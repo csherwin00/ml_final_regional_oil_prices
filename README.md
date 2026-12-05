@@ -94,18 +94,20 @@ Every column is explained in [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
 - **Assumptions:** checked before the experiment log (independence, straight line, constant error size, normal errors, VIF). The biggest issue is that neighboring weeks are alike (lag-1 autocorrelation 0.89), which is why every split keeps whole quarters together.
 - **Evaluation:** fit/validation/test sets grouped by quarter and stratified by wide-gap weeks, with one final test, then a 5-fold check. Robustness checks without 2026, and with groups of chokepoints. Every result is logged in `results/experiments_07.csv`.
 
-## Dashboard: Chokepoint Watch (`app/streamlit_app.py`)
+## Dashboard: Chokepoint Watch (`app/streamlit_updated_app.py`)
 
-A world map of Brent and WTI, the gap between them, and tanker traffic at the 26 chokepoints, with a what-if tool.
+A globe of tanker traffic at the 26 chokepoints, the Brent − WTI gap, and the model evidence. It opens with the answer and moves a quarter at a time, because the model was tested on whole quarters.
 
-- **Price map:** WTI and Brent where they are priced, joined by the sea route between them, with China's main oil route drawn in. A card gives the Brent − WTI gap: the actual value, what the model expects, and whether it is in its normal range. Each chokepoint is colored by how far its tanker traffic is from normal. Jump to a world event (from the 2020 COVID oil crash to the 2026 Hormuz closure) or drag the week slider.
-- **What if a strait slows down?** A slider for every strait. The map and the model's prediction update, and each slider shows what closing that strait would do to the gap.
-- **Our model vs the actual gap:** the model's predictions on weeks it never saw, against the actual gap.
-- **Below:** the gap over time (click to pick a week), the chokepoints that move it most, any one chokepoint's history, and tabs on which chokepoints matter, whether traffic can flag an unusually wide gap (classification), whether chokepoints move together (PCA and k-means), China's routes and how we know.
+- **The answer first:** the finding as the title, with the gap when Hormuz traffic was more than half below normal against the other weeks.
+- **Scenarios:** world events from the 2020 COVID oil crash to the 2026 Hormuz closure. Each jumps to its quarter, turns the globe to its chokepoint, and shows that chokepoint's traffic, the gap and what the model expected.
+- **Globe:** drag to turn, scroll to zoom, click a chokepoint. Dots are colored by the quarter's traffic against normal and sized by tankers per week; the Brent–WTI route and China's main oil route can be switched on.
+- **One chokepoint:** its traffic, its importance in dollars, how often Lasso keeps it, and what closing it would do to the gap.
+- **Prices and the model:** Brent and WTI with the gap (click to pick a quarter), then the model's predictions on quarters it never saw against the actual gap and against guessing the average.
+- **Tabs:** which chokepoints matter, whether traffic can flag an unusually wide gap (classification), whether chokepoints move together (PCA and k-means), China's routes and how we know.
 
 Dashboard code is AI generated. See [docs/AI_USAGE.md](docs/AI_USAGE.md).
 
-The plan and components are in [docs/DASHBOARD.md](docs/DASHBOARD.md). To deploy on Streamlit Community Cloud, point it at `app/streamlit_app.py`; it installs `app/requirements.txt`.
+The plan and components are in [docs/DASHBOARD.md](docs/DASHBOARD.md). To deploy on Streamlit Community Cloud, point it at `app/streamlit_updated_app.py`; it installs `app/requirements.txt`. `app/streamlit_app.py` is the earlier weekly version with the what-if sliders; it was designed for a light theme.
 
 ## Repository structure
 
@@ -114,13 +116,14 @@ notebooks/
   get_data.ipynb              download, clean and build the chokepoint tables (run first)
   exploratory_analysis.ipynb  EDA (run second)
   modeling.ipynb              regression, classification, PCA, k-means, experiment log (run third)
-app/                          the Chokepoint Watch dashboard (Streamlit)
+app/                          the Chokepoint Watch dashboard (Streamlit); app/globe is its globe
+tests/test_dashboard.py       loads every quarter, chokepoint and scenario of the dashboard
 data/raw/                     files as downloaded
 data/processed/               clean tables the notebooks and dashboard read
 results/experiments_07.csv    every model result, written by modeling.ipynb
 docs/                         data dictionary, data sources, dashboard plan, AI usage, rubric
 build_chokepoint_locations.py chokepoint latitude/longitude for the map
-build_world_map.py            world outline for the map
+build_world_map.py            world outline for the map and the globe
 ```
 
 ## Getting started
@@ -128,7 +131,8 @@ build_world_map.py            world outline for the map
 ```bash
 pip install -r requirements.txt
 jupyter notebook notebooks/            # run get_data, then exploratory_analysis, then modeling
-streamlit run app/streamlit_app.py     # the Chokepoint Watch dashboard
+streamlit run app/streamlit_updated_app.py     # the Chokepoint Watch dashboard
+python tests/test_dashboard.py                 # optional: test the dashboard (about 40 seconds)
 ```
 
 The clean CSVs are included, so you can open the dashboard or any notebook straight away. `get_data.ipynb` downloads PortWatch and FRED only when their raw files are missing, so everyone gets the same results; delete those files to pull newer data, which can shift results slightly. `modeling.ipynb` needs scikit-learn 1.8+, like Lab 8.
