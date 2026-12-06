@@ -107,8 +107,10 @@ def esc(text) -> str:
 
 # ---------------------------------------------------------------- data + models (cached)
 def _data_version() -> tuple:
-    """Changes whenever a data file is rebuilt, which refreshes the caches below."""
-    files = sorted(M.DATA_DIR.glob('chokepoint*.csv')) + [M.RESULTS_DIR / 'experiments_07.csv']
+    """Changes whenever a data file is rebuilt or model.py changes, which refreshes the caches below.
+    model.py is included because a running server keeps its cache across a code update: without it the app would
+    reuse data loaded by the old model.py."""
+    files = sorted(M.DATA_DIR.glob('chokepoint*.csv')) + [M.RESULTS_DIR / 'experiments_07.csv', Path(M.__file__)]
     return tuple((p.name, p.stat().st_mtime_ns) for p in files)
 
 
