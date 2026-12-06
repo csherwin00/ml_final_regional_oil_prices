@@ -1,9 +1,9 @@
 # A Note About Using Generative AI
 
 *DS 6021 Final Project: Chokepoints and regional oil price gaps*
-*Team: Cole Sherwin, Divya Arvapalli, Enya Tran, John Saxman*
+*Group 10: Divya Arvapalli, John Saxman, Cole Sherwin, Enya Tran*
 
-We used generative AI (Claude) as a building and editing partner. It helped most with data collection, data cleaning, it built the dashboard. 
+We used generative AI (Claude) as a building and editing partner. It helped most with data collection and data cleaning, and it built the dashboard.
 
 This page is our disclosure for the course's Generative AI requirement. It answers the four items in the rubric:
 
@@ -16,11 +16,11 @@ This page is our disclosure for the course's Generative AI requirement. It answe
 
 | **Data cleaning, and its syntax** | Helped with the pandas syntax and debugging for: weekly totals, each chokepoint's 52-week "normal" and the percent above or below it, shifting traffic by one week, dropping the partial last week, the two tiny chokepoints and the negative-price day. | Data integrity issues like last week's traffic are paired with this week's gap. This is so a model uses what was already known. The −\$36.98 WTI day is dropped because storage ran out, not because of shipping (a real value in the data and scenario). Checks are in Section 5. | `notebooks/get_data.ipynb` Steps 4 to 8, `docs/DATA_DICTIONARY.md` "Cleaning" |
 
-| **The dashboard** | Claude Code wrote all of the Chokepoint Watch app from our prompts: `app/streamlit_updated_app.py` (the current dashboard), `app/globe/index.html` (its globe), `app/model.py` and `app/price_map.py` (the world map), plus `build_world_map.py` and `tests/test_dashboard.py`. The layout came from our own Claude Design board and Figma file and was refined over several rounds (`docs/DASHBOARD.md`). | We decided what the dashboard shows: the answer first, the price map, the what-if sliders, model versus actual, and a tab for each modeling part. We also decided what it must be honest about: it shows the model's prediction next to the actual gap, including the big misses, and warns when the sliders describe something that never happened. `app/model.py` repeats the notebook's models rather than inventing new ones. Each component is documented in `docs/DASHBOARD.md`. | `app/`, `docs/DASHBOARD.md` |
+| **The dashboard** | Claude Code wrote all of the Chokepoint Watch app from our prompts: `app/streamlit_updated_app.py` (the current dashboard), `app/globe/index.html` (its globe), `app/model.py` and `app/price_map.py` (number formatting and the earlier flat map), plus `build_world_map.py` and `tests/test_dashboard.py`. The layout came from our own Claude Design board and Figma file and was refined over several rounds (`docs/DASHBOARD.md`). | We decided what the dashboard shows: the answer first, a quarter at a time, real-world scenarios, a globe of the chokepoints, model versus actual, and a tab for each modeling part. We also decided what it must be honest about: it shows the model's prediction next to the actual gap, including the big misses, and says how much of the fit comes from the Hormuz closure. `app/model.py` repeats the notebook's models rather than inventing new ones. Each component is documented in `docs/DASHBOARD.md`. | `app/`, `docs/DASHBOARD.md` |
 
 | **Connecting the project back to the class** | Helped us draft the wording that ties each step to what we learned in the course: whole quarters held out together, as Lab 8 kept each person's data together; choosing a model on validation weeks and testing once; L1 and L2 logistic regression as in Lab 8; checking each linear model's assumptions; PCA and k-means; and tracking every experiment in a log. | The methods come from the course and its labs. The code runs them on our data, and every result is written to `results/experiments_07.csv`. | `notebooks/modeling.ipynb` text cells, README "How we did it" |
 
-| **PowerPoint design** | Helped design the slides: layout, visual hierarchy, and how to fit each required slide (title with group and members, executive summary, data, exploration, modeling, demo, conclusions) into 10 slides without walls of text. | Slides with figures cite, in their footers, the notebook, data source or results file the numbers come from. Exported as a PDF. | `docs/presentation.pdf` |
+| **PowerPoint design** | Helped design the slides: layout, visual hierarchy, and how to fit each required slide (title with group and members, executive summary, data, exploration, modeling, demo, conclusions) into 10 slides without walls of text. | Slides with figures cite, in their footers, the notebook, data source or results file the numbers come from. Exported as a PDF. | `docs/How Major Chokepoints Impact Oil Markets.pdf` |
 
 | **Keeping our vocabulary in sync** | Helped us use one set of terms across the notebooks, README, docs, dashboard and slides, so the same idea has the same name everywhere: "fitting, validation and test" weeks, "out-of-fold", "typical miss" (the RMSE, in dollars a barrel), "traffic vs normal", "the gap", "whole quarters". | Terms are defined once, in the README and the data dictionary, and reused. | whole repository | 
 
@@ -35,7 +35,9 @@ This page is our disclosure for the course's Generative AI requirement. It answe
 |---|---|
 | **Claude Code** | The dashboard code in `app/`, and help with the scripts and notebooks. Named in the header of each file it generated. |
 
-| **Claude Design** | The dashboard layout board, "Map + price gaps (combined)", that the final dashboard layout follows (`docs/DASHBOARD.md`). |
+| **Claude Design** | The dashboard layout boards: "Map + price gaps (combined)" for the earlier weekly version, then the "Analyst desk" option of "Brent–WTI Dashboard Redesign", which the current layout started from (`docs/DASHBOARD.md`). |
+
+| **Claude (Slides)** | The slide deck, built as a Claude Slides deck and exported to PDF. |
 
 
 ## 3. Using AI as a tool
@@ -48,7 +50,7 @@ This page is our disclosure for the course's Generative AI requirement. It answe
 
 - **Dashboard** `docs/DASHBOARD.md` lists every component and the data and logic behind it, and `app/model.py` has no Streamlit code so its models can be tested alone.
 
-- **Annotation** Used to annotate data, relate back to course, and promote understanding betweeen group members.
+- **Annotation** Used to annotate data, relate back to course, and promote understanding between group members.
 
 ## 4. AI-generated code is flagged
 
@@ -98,10 +100,10 @@ The analysis in the notebooks (the splits, the models, the experiment log) is ou
 | Decision tree (depth 2) | 0.323 | 0.323 |
 
   The random forest differs by 0.002, within what a library version can change. (The cross-check ran on scikit-learn 1.9.1.)
-- The smaller random forest that powers the what-if sliders matches the larger one: both score out-of-fold R² 0.32 (notebook Part F).
+- The smaller random forest behind the dashboard's model card and its "if it closed" figures matches the larger one: both score out-of-fold R² 0.32 (notebook Part F).
 - Tables in the dashboard that show model results read `results/experiments_07.csv` directly, so they cannot drift from the notebook. Numbers quoted in captions, the README and the slides were updated by hand, and `docs/DATA_SOURCES.md` has a refresh checklist for this.
 - Bad inputs fail clearly: `load_data` stops with a message naming the missing column or chokepoint and the fix, instead of a traceback.
-- **We ran the app locally, and when published, clicked each event button, dragged the week slider and the Hormuz slider, opened every tab, and compared the values shown with the notebook output**
+- On Dec 5 and 6, 2026, with Claude's help, the app was run locally and on the published link: each scenario button was clicked, quarters were stepped through, chokepoints were clicked on the globe, the tabs were opened, and the numbers shown were compared with the slides and the notebook's log.
 
 - `tests/test_dashboard.py` (written by Claude Code, Dec 5, 2026) loads the dashboard without a browser. It opens all 29 quarters and checks each one's title and average gap against a separate calculation, opens all 26 chokepoints and every scenario, sends a click from the globe, and moves every control in the tabs. It fails on any error. Run it with `python tests/test_dashboard.py`.
 
@@ -113,4 +115,23 @@ This repository does not contain a project-specific `CLAUDE.md` or any custom Cl
 
 ## 7. Prompt versioning
 
-NA
+A log of the prompts that shaped the AI-built parts, in order. Each row is one round: what we asked, what came back, and what we kept or changed. The prompts are summarized, not quoted.
+
+**Dashboard, version 5** (Claude Code). Versions 1 to 4 are not logged here; those design rounds are described in `docs/DASHBOARD.md`.
+
+| Version | Date | What we asked | What came back | What we did with it | Commit |
+|---|---|---|---|---|---|
+| 5.0 | Dec 5 | Redesign the dashboard: the week selector matters little because the models are tested by quarter, the map is too small, and a globe you can turn would be better | A quarter picker, a globe, and a bar chart of the gap by quarter | Kept the globe and the quarters | `7185fb1` |
+| 5.1 | Dec 5 | The bar chart is hard to understand; people need to get it at one glance. Keep the two line charts | The bar chart was removed and the price chart became the way to pick a quarter | Kept | `7185fb1` |
+| 5.2 | Dec 5 | Apply the dark theme of the globe mock-up to the whole page, and redesign the scenarios | One dark theme; scenario buttons by quarter with a one-sentence, three-number summary | Kept | `7185fb1` |
+| 5.3 | Dec 5 | Do a full test | A test that loads every quarter, chokepoint and scenario. It found that clicking the price chart had never registered | Fixed the bug and kept the test (`tests/test_dashboard.py`) | `7185fb1` |
+| 5.4 | Dec 5 | Review the page for data science users and add what is missing | The headline finding, a baseline line and the closed/open miss on the model card, importance in dollars, a top-5 list, and five evidence tabs | Kept all five | `7185fb1` |
+| 5.5 | Dec 6 | Search for disconnects between the slides, the docs and the dashboard | Ten mismatches, such as −94% against −92%, a usual gap of \$3.99 against \$4.06, and 35 against 36 closed weeks | Corrected the slides and the dashboard's wording | `9194e52`, `b409c1f` |
+
+**Slides** (Claude Slides)
+
+| Version | Date | What we asked | What came back | What we did with it |
+|---|---|---|---|---|
+| S1 | Nov 30 | Redesign our PowerPoint so the story is easy to follow in 10 slides | A 10-slide deck: cover, summary, data, two exploration slides, which chokepoints matter, testing, results, demo, conclusions | Kept the structure |
+| S2 | Nov 30 to Dec 3 | Limit it to Brent − WTI, and show where each model number comes from | Every number traced to the notebook and the experiment log; "19 models" reworded to "7 types of model (18 settings)" | Kept |
+| S3 | Dec 3 to 6 | Check the deck against the rubric | The PCA and k-means rows reworded; a suggestion to merge two slides | Kept the rewording and declined the merge. The team then edited slides 1, 3 and 9 by hand |
