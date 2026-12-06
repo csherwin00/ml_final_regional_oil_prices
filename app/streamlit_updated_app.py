@@ -290,7 +290,8 @@ st.html(f'<div style="display:flex;flex-direction:column;gap:8px;font-family:{FO
         f'{esc(headline)}</h1>'
         f'<p style="margin:0;max-width:980px;font-size:15px;line-height:22px;color:{T["soft"]}">The gap averaged '
         f'<b style="color:{T["amber"]}">{PM.money(data.gap[shut].mean())}</b> in the {int(shut.sum())} weeks when '
-        f'{esc(short_name(HORMUZ))} traffic was more than half below normal, against {PM.money(data.gap[~shut].mean())} '
+        f'{esc(short_name(HORMUZ))} traffic was more than half below normal ({PM.pct(data.traffic.loc[shut, HORMUZ].mean())} on average), against '
+        f'{PM.money(data.gap[~shut].mean())} '
         f'in the other {int((~shut).sum())}. Shuffling {esc(short_name(TOP))} traffic costs the model '
         f'{PM.money(importance["permutation_rmse"].iloc[0])} a barrel; no other chokepoint costs more than '
         f'{PM.money(importance["permutation_rmse"].iloc[1])}.</p></div>')
