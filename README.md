@@ -93,7 +93,7 @@ Every column is explained in [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
 - **Classification:** logistic regression (L2 and L1, as in Lab 8), classification tree, random forest, KNN.
 - **Unsupervised:** PCA on the 26 chokepoints, and k-means clustering of chokepoints.
 - **Assumptions:** checked before the experiment log (independence, straight line, constant error size, normal errors, VIF). The biggest issue is that neighboring weeks are alike (lag-1 autocorrelation 0.89), which is why every split keeps whole quarters together.
-- **Evaluation:** fit/validation/test sets grouped by quarter and stratified by wide-gap weeks, with one final test, then a 5-fold check. Robustness checks without 2026, and with groups of chokepoints. Every result is logged in `results/experiments_07.csv`.
+- **Evaluation:** fit/validation/test sets grouped by quarter and stratified by wide-gap weeks, with one final test, then a 5-fold check. Robustness checks without 2026, and with groups of chokepoints. Every model comparison (52 rows) is logged in `results/experiments_07.csv`. The bootstrap, permutation importance, PCA, k-means and 2019–2025 check are recorded in `modeling.ipynb`.
 
 ## Dashboard: Chokepoint Watch (`app/streamlit_updated_app.py`)
 
@@ -121,7 +121,7 @@ app/                          the Chokepoint Watch dashboard (Streamlit); app/gl
 tests/test_dashboard.py       loads every quarter, chokepoint and scenario of the dashboard
 data/raw/                     files as downloaded
 data/processed/               clean tables the notebooks and dashboard read
-results/experiments_07.csv    every model result, written by modeling.ipynb
+results/experiments_07.csv    every model comparison (52 rows), written by modeling.ipynb
 docs/                         data dictionary, data sources, dashboard plan, AI usage, rubric
 build_chokepoint_locations.py chokepoint latitude/longitude for the map
 build_world_map.py            world outline for the map and the globe
