@@ -95,6 +95,17 @@ Every column is explained in [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
 - **Assumptions:** checked before the experiment log (independence, straight line, constant error size, normal errors, VIF). The biggest issue is that neighboring weeks are alike (lag-1 autocorrelation 0.89), which is why every split keeps whole quarters together.
 - **Evaluation:** fit/validation/test sets grouped by quarter and stratified by wide-gap weeks, with one final test, then a 5-fold check. Robustness checks without 2026, and with groups of chokepoints. Every model comparison (52 rows) is logged in `results/experiments_07.csv`. The bootstrap, permutation importance, PCA, k-means and 2019–2025 check are recorded in `modeling.ipynb`.
 
+### Why our folds are not in time order
+
+Data that comes in time order is often split by time: learn from the past, test on the future. We did not do that, for one reason: **the data has only one Hormuz closure, and it comes at the very end** (March to November 2026). A split by time would put the whole closure in the test set, so no model would see a closure while learning, and none could learn what a closure does to the gap. If the data held several closures spread over the years, we could learn from the earlier ones and test on a later one. It doesn't.
+
+So we split by quarter instead:
+
+- **Whole quarters stay together.** Neighboring weeks are almost the same (lag-1 autocorrelation 0.89), so learning from one week and testing on the next would leak the answer. Each three-month quarter goes entirely into one part.
+- **Quarters are dealt into the five parts at random** (`StratifiedGroupKFold` with `shuffle=True`), so each part mixes years and the closure is spread across them: 13 closed weeks in the test set, 3 in validation and 19 in fitting.
+
+This fits our question. We are not forecasting the gap from its own past. We ask whether **last week's tanker traffic** goes with this week's gap. Our chosen model, the random forest, explains about a third of the gap's movement on quarters it never saw (R² 0.32). The trade-off is that a model can learn from later quarters when it predicts earlier ones, so this shows how traffic and the gap move together, not how well a model would forecast the future. Two checks keep this honest: without 2026 (2019–2025 only), traffic explains almost nothing (R² at most 0.07); and a simple guess that uses no traffic, "this week's gap equals last week's," forecasts better (R² 0.79). That guess can't tell us anything about chokepoints, which is why it isn't our model.
+
 ## Dashboard: Chokepoint Watch (`app/streamlit_updated_app.py`)
 
 A globe of tanker traffic at the 26 chokepoints, the Brent − WTI gap, and the model evidence. It opens with the answer and moves a quarter at a time, because the model was tested on whole quarters.
