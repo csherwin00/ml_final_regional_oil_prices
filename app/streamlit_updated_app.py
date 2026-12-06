@@ -119,7 +119,7 @@ def load(version: tuple) -> M.Data:
     return M.load_data()
 
 
-@st.cache_resource(show_spinner='Fitting the models and ranking the chokepoints (first load only, about 20 seconds)…')
+@st.cache_resource(show_spinner='Fitting the models and ranking the chokepoints (first load only; up to two minutes on the hosted app)…')
 def compute(version: tuple) -> dict:
     d = load(version)
     return {'importance': M.importance_table(d.weekly, d.chokepoints),   # the dark card and tab 1 (the modeling notebook, Part C)
@@ -222,7 +222,9 @@ q_weeks = weekly.index[quarter_of_week == quarter]
 traffic_now = data.traffic.loc[q_weeks].mean()    # the quarter's average tanker traffic vs normal (%), per chokepoint
 tankers_now = TANKERS_PER_WEEK.loc[quarter]       # the quarter's tankers per week, per chokepoint
 chokepoint = st.session_state['chokepoint']
-usual, ranges = PM.usual_gaps(data), PM.normal_ranges(data)
+shut = data.traffic[HORMUZ] < -50   # Hormuz traffic that same week more than half below normal, over every week with traffic
+usual = {'brent_wti': data.gap[~shut].mean()}   # the usual gap: its average in the other weeks, as on the slides
+ranges = PM.normal_ranges(data)
 
 
 def quarter_story() -> str:
@@ -279,7 +281,6 @@ chip = (f'<span title="{"Re-run the get_data notebook to refresh the data." if s
         f'style="font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;padding:2px 8px;border-radius:999px;'
         f'background:{"#3A2A10" if stale else "#0F2E26"};color:{T["amber"] if stale else T["good"]}">'
         f'Data through {day(latest)}</span>')
-shut = data.traffic[HORMUZ] < -50   # Hormuz traffic that same week more than half below normal, over every week with traffic
 headline = (f'Only the {TOP} clearly moves the Brent − WTI gap' if clear_winner else
             'No single chokepoint clearly moves the Brent − WTI gap')
 st.html(f'<div style="display:flex;flex-direction:column;gap:8px;font-family:{FONT}">'
@@ -558,7 +559,8 @@ with st.container(border=True, key='card-model'):
                    size=24)
             + tile('Typical miss · Hormuz closed / open', f'{PM.money(rmse(closed, f["oof"]))} / {PM.money(rmse(~closed, f["oof"]))}',
                    f'Guessing the average: {PM.money(rmse(closed, baseline))} / {PM.money(rmse(~closed, baseline))}. Almost all '
-                   f'the gain is in the {int(closed.sum())} weeks after Hormuz closed.', size=24)
+                   f'the gain is in the {int(closed.sum())} weeks the model sees as closed (it uses the week before, so one fewer than '
+                   f'the {int(shut.sum())} closed weeks).', size=24)
             + tile(f'How {q_label(quarter)} was used', f'{used} quarter',
                    {'Test': 'Held back for the one final test.', 'Validation': 'Used to choose between models.',
                     'Fitting': 'Used to fit the candidate models.'}[used]
@@ -641,7 +643,7 @@ with wide_tab:   # classification (the modeling notebook, Part B)
     show(chance, b)
     st.caption(f'**A weak alarm.** Many wide weeks had nothing to do with shipping: 2022 alone had '
                f'{int(is_wide.loc["2022"].sum())}. Lowering the threshold catches more wide weeks but raises more false alarms.')
-    st.markdown('**All 7 candidates from the modeling notebook** (chosen on validation log loss; lower is better)')
+    st.markdown('**The baseline and the 6 classifiers from the modeling notebook** (chosen on validation log loss; lower is better)')
     st.dataframe(log[log['Part'] == 'B: classification (validation)']
                  [['Model', 'Validation accuracy', 'Validation macro F1', 'Validation log loss']]
                  .assign(**{'Validation accuracy': lambda t: t['Validation accuracy'] * 100})
@@ -729,7 +731,7 @@ with how_tab:   # the modeling notebook, Part A, then method and data
     for col, name in zip(cols, ['Baseline (average gap)', 'Random forest', 'Tree (depth 2)', 'Lasso']):
         col.metric(name, f'R² {scores[name]["r2"]:.2f}', f'RMSE ${scores[name]["rmse"]:.2f}', delta_color='off',
                    delta_arrow='off', border=True)
-    st.markdown('**All 19 candidates from the modeling notebook** (chosen on the validation set; lower RMSE is better)')
+    st.markdown('**The baseline and all 18 settings of the 7 model types** (chosen on the validation set; lower RMSE is better)')
     st.dataframe(log[log['Part'] == 'A: regression (validation)'][['Model', 'Fitting RMSE', 'Validation RMSE', 'Validation R2']]
                  .sort_values('Validation RMSE').set_index('Model'), height=280,
                  column_config={'Fitting RMSE': st.column_config.NumberColumn(format='$%.2f'),
@@ -758,7 +760,7 @@ a decision tree and Lasso. Weeks are split so that whole quarters stay together:
 put on both sides of a split. Details and all experiments: `notebooks/modeling.ipynb`.
 
 **Limitations**
-- The result rests on one event (the 2026 Hormuz closure, {int(closed.sum())} weeks).
+- The result rests on one event (the 2026 Hormuz closure, {int(shut.sum())} weeks).
 - Traffic flags a crisis but not its size: the gap also depends on U.S. exports, inventories and sanctions.
 - The globe shows each quarter's own traffic; the model uses the week before. The route lines are illustrative.
 - Educational project, not financial advice.
