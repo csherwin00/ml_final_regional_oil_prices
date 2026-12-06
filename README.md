@@ -5,7 +5,8 @@
 **Course:** DS 6021: Introduction to Predictive Modeling  
 **Due:** Sunday, December 6, 2026 (11:59 PM)  
 **Presentation:** December 7, 2026  
-**Team:** Group 10: Divya Arvapalli, John Saxman, Cole Sherwin, Enya Tran
+**Team:** Group 10: Divya Arvapalli, John Saxman, Cole Sherwin, Enya Tran  
+**Live dashboard:** [Chokepoint Watch](https://mlfinalregionaloilprices-zdrrpvzystzr72agwrn44f.streamlit.app/)
 
 ## The short version
 
@@ -107,7 +108,7 @@ A globe of tanker traffic at the 26 chokepoints, the Brent − WTI gap, and the 
 
 Dashboard code is AI generated. See [docs/AI_USAGE.md](docs/AI_USAGE.md).
 
-The plan and components are in [docs/DASHBOARD.md](docs/DASHBOARD.md). To deploy on Streamlit Community Cloud, point it at `app/streamlit_updated_app.py`; it installs `app/requirements.txt`. `app/streamlit_app.py` is the earlier weekly version with the what-if sliders; it was designed for a light theme.
+The plan and components are in [docs/DASHBOARD.md](docs/DASHBOARD.md). To deploy on Streamlit Community Cloud, point it at `app/streamlit_updated_app.py`; it installs `app/requirements.txt`. It is live at [mlfinalregionaloilprices-zdrrpvzystzr72agwrn44f.streamlit.app](https://mlfinalregionaloilprices-zdrrpvzystzr72agwrn44f.streamlit.app/).
 
 ## Repository structure
 

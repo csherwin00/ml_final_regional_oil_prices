@@ -277,7 +277,7 @@ chip = (f'<span title="{"Re-run the get_data notebook to refresh the data." if s
         f'style="font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;padding:2px 8px;border-radius:999px;'
         f'background:{"#3A2A10" if stale else "#0F2E26"};color:{T["amber"] if stale else T["good"]}">'
         f'Data through {day(latest)}</span>')
-shut = data.traffic.loc[weekly.index, HORMUZ] < -50   # Hormuz traffic that same week more than half below normal
+shut = data.traffic[HORMUZ] < -50   # Hormuz traffic that same week more than half below normal, over every week with traffic
 headline = (f'Only the {TOP} clearly moves the Brent − WTI gap' if clear_winner else
             'No single chokepoint clearly moves the Brent − WTI gap')
 st.html(f'<div style="display:flex;flex-direction:column;gap:8px;font-family:{FONT}">'
@@ -287,8 +287,8 @@ st.html(f'<div style="display:flex;flex-direction:column;gap:8px;font-family:{FO
         f'<h1 style="margin:0;padding:0;font:600 46px/1.05 {DISPLAY};letter-spacing:0.01em;color:{T["text"]}">'
         f'{esc(headline)}</h1>'
         f'<p style="margin:0;max-width:980px;font-size:15px;line-height:22px;color:{T["soft"]}">The gap averaged '
-        f'<b style="color:{T["amber"]}">{PM.money(weekly.loc[shut, GAP].mean())}</b> in the {int(shut.sum())} weeks when '
-        f'{esc(short_name(HORMUZ))} traffic was more than half below normal, against {PM.money(weekly.loc[~shut, GAP].mean())} '
+        f'<b style="color:{T["amber"]}">{PM.money(data.gap[shut].mean())}</b> in the {int(shut.sum())} weeks when '
+        f'{esc(short_name(HORMUZ))} traffic was more than half below normal, against {PM.money(data.gap[~shut].mean())} '
         f'in the other {int((~shut).sum())}. Shuffling {esc(short_name(TOP))} traffic costs the model '
         f'{PM.money(importance["permutation_rmse"].iloc[0])} a barrel; no other chokepoint costs more than '
         f'{PM.money(importance["permutation_rmse"].iloc[1])}.</p></div>')

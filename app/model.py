@@ -52,6 +52,7 @@ class Data:
     info: pd.DataFrame        # per chokepoint: region, passage type, flags, lat, lon
     experiments: pd.DataFrame  # the modeling notebook's experiment log
     chokepoints: list
+    gap: pd.Series            # the Brent-WTI gap for every week with traffic (one more than weekly, which needs a week before it)
 
 
 def load_data(data_dir: Path = DATA_DIR, results_dir: Path = RESULTS_DIR) -> Data:
@@ -75,7 +76,7 @@ def load_data(data_dir: Path = DATA_DIR, results_dir: Path = RESULTS_DIR) -> Dat
     wide = {col: long.pivot(index='week', columns='chokepoint', values=col)[chokepoints]
             for col in ['deviation_pct', 'tankers', 'normal_tankers']}
     return Data(weekly, wide['deviation_pct'], wide['tankers'], wide['normal_tankers'], info,
-                experiments, chokepoints)
+                experiments, chokepoints, long.drop_duplicates('week').set_index('week')['brent_wti_gap'].sort_index())
 
 
 def status_of(deviation_pct: float) -> str:

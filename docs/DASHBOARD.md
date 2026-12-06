@@ -1,6 +1,6 @@
 # Chokepoint Watch: dashboard plan
 
-An interactive Streamlit app for our research question: **do slowdowns at the world's shipping chokepoints show up in the price gaps between regional oils, and which chokepoints matter most?** It is built on the three notebooks.
+Live at <https://mlfinalregionaloilprices-zdrrpvzystzr72agwrn44f.streamlit.app/>. An interactive Streamlit app for our research question: **do slowdowns at the world's shipping chokepoints show up in the price gaps between regional oils, and which chokepoints matter most?** It is built on the three notebooks.
 
 Run it locally from the repo root:
 
@@ -44,7 +44,7 @@ streamlit run app/streamlit_updated_app.py
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-Version 5 (Dec 5) is the team's "Analyst desk" layout rebuilt around three decisions. It moves **a quarter at a time**, because the model was tested on whole quarters and a single week says little. The small flat map became **a globe** that can be turned and zoomed. And the page uses one **dark theme**. Version 4 (`app/streamlit_app.py`, weekly, with a what-if slider for every strait) is kept in the repository.
+Version 5 (Dec 5) is the team's "Analyst desk" layout rebuilt around three decisions. It moves **a quarter at a time**, because the model was tested on whole quarters and a single week says little. The small flat map became **a globe** that can be turned and zoomed. And the page uses one **dark theme**. It replaced version 4 (weekly, with a what-if slider for every strait), which is in the git history.
 
 ### Why this layout
 
