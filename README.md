@@ -63,7 +63,7 @@ Two small helper tables go with them:
 
 | File | What one row is | Size | Use |
 |---|---|---|---|
-| **`chokepoints_long.csv`** (the master dataset) | One chokepoint in one week | 9,620 rows × 17 columns, Oct 2019 to Nov 2026 | Everything in one place: tankers, normal tankers, % vs normal, Brent, WTI, the gap, and 8 categorical variables (chokepoint, region, passage type, EIA oil chokepoint, traffic status, season, gap level). Used for the EDA |
+| **`chokepoints_long.csv`** (the master dataset) | One chokepoint in one week | 9,620 rows × 17 columns, Oct 2019 to Nov 2026 | Everything in one place: tankers, normal tankers, % vs normal, Brent, WTI, the gap, and 7 categorical variables (chokepoint, region, passage type, EIA oil chokepoint, traffic status, season, gap level). Used for the EDA |
 | `chokepoints_weekly.csv` | One week | 369 weeks × 30 columns | The same data turned sideways for the models: the gap, a wide/normal flag, and last week's traffic at each of the 26 chokepoints |
 | `chokepoint_info.csv` | One chokepoint | 28 rows | The facts the team typed in |
 | `chokepoint_locations.csv` | One chokepoint | 28 rows | Latitude and longitude for the map |
