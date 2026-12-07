@@ -27,9 +27,7 @@ This page is our disclosure for the course's Generative AI requirement. It answe
 | Tool | Used for |
 |---|---|
 | **Claude Code** | The dashboard code in `app/`, and help with the scripts and notebooks. Named in the header of each file it generated. |
-
 | **Claude Design** | The dashboard layout boards: "Map + price gaps (combined)" for the earlier weekly version, then the "Analyst desk" option of "Brent–WTI Dashboard Redesign", which the current layout started from (`docs/DASHBOARD.md`). |
-
 | **Claude (Slides)** | The slide deck, built as a Claude Slides deck and exported to PDF. |
 
 
