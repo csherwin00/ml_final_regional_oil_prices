@@ -89,7 +89,7 @@ Every column is explained in [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
 
 ## How we did it: the methods
 
-- **Regression:** OLS, Ridge, Lasso, PCR, decision tree, random forest, KNN (19 candidates).
+- **Regression:** OLS, Ridge, Lasso, PCR, decision tree, random forest, KNN (18 candidates).
 - **Classification:** logistic regression (L2 and L1, as in Lab 8), classification tree, random forest, KNN.
 - **Unsupervised:** PCA on the 26 chokepoints, and k-means clustering of chokepoints.
 - **Assumptions:** checked before the experiment log (independence, straight line, constant error size, normal errors, VIF). The biggest issue is that neighboring weeks are alike (lag-1 autocorrelation 0.89), which is why every split keeps whole quarters together.
